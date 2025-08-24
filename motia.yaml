@@ -1,0 +1,182 @@
+name: content-creation-pipeline
+description: Intelligent AI-driven content creation and publishing workflow
+version: 1.0.0
+
+workflows:
+  content-creation:
+    description: Main content creation pipeline workflow
+    steps:
+      - name: content-request
+        type: api
+        config:
+          path: /api/content-request
+          method: POST
+          input_schema: content_request_schema
+        events:
+          emit:
+            - content.request.received
+      
+      - name: topic-research
+        type: python
+        config:
+          file: steps/topic-research.step.py
+          handler: handle_research
+        events:
+          subscribe:
+            - content.request.received
+          emit:
+            - content.research.completed
+      
+      - name: ai-content-generator
+        type: python
+        config:
+          file: steps/ai-content-generator.step.py
+          handler: generate_content
+        events:
+          subscribe:
+            - content.research.completed
+          emit:
+            - content.generation.completed
+      
+      - name: quality-assurance
+        type: typescript
+        config:
+          file: src/steps/quality-assurance.step.ts
+          handler: QualityAssuranceStep
+        events:
+          subscribe:
+            - content.generation.completed
+          emit:
+            - content.qa.completed
+            - content.qa.failed
+      
+      - name: content-review
+        type: noop
+        config:
+          ui:
+            component: ContentReviewUI
+            title: "Content Review & Approval"
+            description: "Review generated content before publishing"
+        events:
+          subscribe:
+            - content.qa.completed
+          emit:
+            - content.approved
+            - content.rejected
+            - content.needs_revision
+      
+      - name: multi-platform-publisher
+        type: typescript
+        config:
+          file: src/steps/multi-platform-publisher.step.ts
+          handler: MultiPlatformPublisherStep
+        events:
+          subscribe:
+            - content.approved
+          emit:
+            - content.published
+      
+      - name: performance-tracker
+        type: python
+        config:
+          file: steps/performance-tracker.step.py
+          handler: track_performance
+        events:
+          subscribe:
+            - content.published
+          emit:
+            - performance.analysis.completed
+      
+      - name: strategy-optimizer
+        type: cron
+        config:
+          schedule: "0 7 * * *"
+          timezone: "UTC"
+          file: src/steps/strategy-optimizer.step.ts
+          handler: StrategyOptimizerStep
+        events:
+          emit:
+            - strategy.update.completed
+
+schemas:
+  content_request_schema:
+    type: object
+    properties:
+      topic:
+        type: string
+        description: "Content topic or subject"
+        minLength: 10
+      target_platforms:
+        type: array
+        items:
+          type: string
+          enum: ["blog", "twitter", "linkedin", "newsletter", "medium"]
+        description: "Target platforms for content"
+      urgency_level:
+        type: string
+        enum: ["low", "medium", "high", "urgent"]
+        description: "Content urgency level"
+      audience:
+        type: object
+        properties:
+          demographics:
+            type: string
+            description: "Target audience demographics"
+          interests:
+            type: array
+            items:
+              type: string
+            description: "Audience interests"
+          expertise_level:
+            type: string
+            enum: ["beginner", "intermediate", "expert"]
+            description: "Audience expertise level"
+      content_type:
+        type: string
+        enum: ["article", "social_post", "newsletter", "video_script"]
+        description: "Type of content to generate"
+      word_count:
+        type: integer
+        minimum: 100
+        maximum: 5000
+        description: "Target word count for content"
+    required:
+      - topic
+      - target_platforms
+      - audience
+      - content_type
+
+environment:
+  development:
+    variables:
+      OPENAI_API_KEY: "${OPENAI_API_KEY}"
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY}"
+      HUGGINGFACE_API_KEY: "${HUGGINGFACE_API_KEY}"
+      WORDPRESS_URL: "${WORDPRESS_URL}"
+      WORDPRESS_USERNAME: "${WORDPRESS_USERNAME}"
+      WORDPRESS_PASSWORD: "${WORDPRESS_PASSWORD}"
+      TWITTER_API_KEY: "${TWITTER_API_KEY}"
+      TWITTER_API_SECRET: "${TWITTER_API_SECRET}"
+      LINKEDIN_CLIENT_ID: "${LINKEDIN_CLIENT_ID}"
+      LINKEDIN_CLIENT_SECRET: "${LINKEDIN_CLIENT_SECRET}"
+      SLACK_WEBHOOK_URL: "${SLACK_WEBHOOK_URL}"
+      DISCORD_WEBHOOK_URL: "${DISCORD_WEBHOOK_URL}"
+      REDIS_URL: "${REDIS_URL}"
+      MONGODB_URI: "${MONGODB_URI}"
+  
+  production:
+    variables:
+      OPENAI_API_KEY: "${OPENAI_API_KEY}"
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY}"
+      HUGGINGFACE_API_KEY: "${HUGGINGFACE_API_KEY}"
+      WORDPRESS_URL: "${WORDPRESS_URL}"
+      WORDPRESS_USERNAME: "${WORDPRESS_USERNAME}"
+      WORDPRESS_PASSWORD: "${WORDPRESS_PASSWORD}"
+      TWITTER_API_KEY: "${TWITTER_API_KEY}"
+      TWITTER_API_SECRET: "${TWITTER_API_SECRET}"
+      LINKEDIN_CLIENT_ID: "${LINKEDIN_CLIENT_ID}"
+      LINKEDIN_CLIENT_SECRET: "${LINKEDIN_CLIENT_SECRET}"
+      SLACK_WEBHOOK_URL: "${SLACK_WEBHOOK_URL}"
+      DISCORD_WEBHOOK_URL: "${DISCORD_WEBHOOK_URL}"
+      REDIS_URL: "${REDIS_URL}"
+      MONGODB_URI: "${MONGODB_URI}"
